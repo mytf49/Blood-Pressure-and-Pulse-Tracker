@@ -1,0 +1,2555 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blood Pressure and Pulse Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <meta name="theme-color" content="#4f46e5" />
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-2: #f0f2f8;
+      --surface-3: #e7ebf5;
+      --text: #141824;
+      --text-muted: #5b647a;
+      --border: #dfe4f0;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: rgba(79, 70, 229, 0.12);
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.12);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+      --warning: #d97706;
+      --warning-soft: rgba(217, 119, 6, 0.12);
+      --shadow: 0 10px 30px rgba(20, 24, 36, 0.06);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c0f17;
+      --surface: #141925;
+      --surface-2: #1b2232;
+      --surface-3: #232c40;
+      --text: #eef2ff;
+      --text-muted: #98a2b3;
+      --border: #263046;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-soft: rgba(99, 102, 241, 0.18);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.16);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --warning: #fbbf24;
+      --warning-soft: rgba(251, 191, 36, 0.16);
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--surface-3);
+      border-color: var(--text-muted);
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button.danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
+    button.danger-ghost {
+      color: var(--danger);
+      border-color: transparent;
+      background: transparent;
+    }
+
+    button.danger-ghost:hover:not(:disabled) {
+      background: var(--danger-soft);
+      border-color: transparent;
+    }
+
+    button.sm {
+      padding: 5px 9px;
+      font-size: 0.8rem;
+      border-radius: 7px;
+    }
+
+    button.full {
+      width: 100%;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    input[type="time"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    input.compact,
+    select.compact {
+      padding: 6px 9px;
+      font-size: 0.8rem;
+      border-radius: 7px;
+    }
+
+    input.filter-invalid {
+      border-color: var(--warning);
+      box-shadow: 0 0 0 2px var(--warning-soft);
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      background: var(--surface);
+    }
+
+    mark.search-hl {
+      background: var(--warning-soft);
+      color: inherit;
+      padding: 0 2px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: clip;
+      backdrop-filter: blur(12px);
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 1560px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #9333ea);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px var(--accent-soft);
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .header-actions > button {
+      height: 36px;
+      padding: 0 12px;
+      font-size: 0.875rem;
+      white-space: nowrap;
+    }
+
+    #themeToggleBtn {
+      display: inline-grid;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .theme-label-light,
+    .theme-label-dark {
+      grid-area: 1 / 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    html[data-theme="light"] .theme-label-light { visibility: hidden; }
+    html[data-theme="dark"] .theme-label-dark { visibility: hidden; }
+
+    .container {
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .summary-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .summary-value {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 3px 0 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      font-family: var(--mono);
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge.accent {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+
+    .badge.success {
+      background: var(--success-soft);
+      color: var(--success);
+      border-color: transparent;
+    }
+
+    .badge.warning {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border-color: transparent;
+    }
+
+    .badge.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: transparent;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .card-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .card-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+    }
+
+    .card-subtitle {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    .range-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .range-control label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .range-control select {
+      width: auto;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .chart-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .chart-caption {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .chart-note {
+      font-size: 0.72rem;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .inline-fields {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .panel-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .filter-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-summary {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .filter-summary.warning {
+      color: var(--warning);
+      font-weight: 600;
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 440px;
+      overflow-y: auto;
+      padding-right: 3px;
+    }
+
+    .history-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      content-visibility: auto;
+      contain-intrinsic-size: 74px;
+    }
+
+    .history-card.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .history-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .history-trigger {
+      cursor: pointer;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .history-date {
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+
+    .history-toggle-hint {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-left: 4px;
+    }
+
+    .history-metrics {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .entry-list {
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .entry-list-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .entry-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+
+    .entry-item.editing {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .entry-item-main {
+      min-width: 0;
+    }
+
+    .entry-remark {
+      font-size: 0.74rem;
+      font-style: italic;
+      color: var(--text-muted);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .entry-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .empty-msg {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(12, 15, 23, 0.55);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-dialog {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      width: 100%;
+      max-width: 460px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-dialog.sm {
+      max-width: 390px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .modal-body-text {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .data-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .dropzone {
+      flex: 1;
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      padding: 16px 12px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .export-box {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 99;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+    }
+
+    .toast {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      box-shadow: var(--shadow);
+      animation: fadeIn 0.16s ease;
+    }
+
+    .toast.success { border-left-color: var(--success); }
+    .toast.error { border-left-color: var(--danger); }
+    .toast.warning { border-left-color: var(--warning); }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .header-inner {
+        padding: 10px 14px;
+        gap: 8px;
+        flex-wrap: nowrap;
+      }
+      .brand {
+        gap: 8px;
+        flex: 1;
+        min-width: 0;
+      }
+      .brand-logo {
+        width: 32px;
+        height: 32px;
+        font-size: 0.92rem;
+        border-radius: 8px;
+      }
+      .brand-title {
+        font-size: 0.9rem;
+        line-height: 1.22;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      .header-actions {
+        width: auto;
+        flex-shrink: 0;
+      }
+      #themeToggleBtn {
+        height: 32px;
+        padding: 0 9px;
+        font-size: 0.78rem;
+      }
+      .container {
+        padding: 12px 14px 28px;
+      }
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+      .data-grid {
+        grid-template-columns: 1fr;
+      }
+      .chart-canvas-wrap {
+        height: 240px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo">🫀</div>
+        <div class="brand-title">Blood Pressure and Pulse Tracker</div>
+      </div>
+      <div class="header-actions">
+        <button id="themeToggleBtn" type="button" onclick="toggleDarkMode()" title="Toggle light/dark theme" aria-label="Toggle light/dark theme">
+          <span class="theme-label-light">☀️ Light</span>
+          <span class="theme-label-dark">🌙 Dark</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section aria-label="Daily Summary" class="summary-grid">
+      <div class="summary-card">
+        <div>
+          <p class="summary-label">🩺 Latest BP (<span id="summary-date-bp">--</span>)</p>
+          <p id="summary-bp-val" class="summary-value">--/-- mmHg</p>
+        </div>
+        <span id="summary-bp-badge" class="badge">No logs</span>
+      </div>
+
+      <div class="summary-card">
+        <div>
+          <p class="summary-label">💓 Latest Pulse (<span id="summary-date-pulse">--</span>)</p>
+          <p id="summary-pulse-val" class="summary-value">-- bpm</p>
+        </div>
+        <span id="summary-pulse-badge" class="badge">No logs</span>
+      </div>
+
+      <div class="summary-card">
+        <div>
+          <p class="summary-label">📈 7-Day Avg BP &amp; Pulse</p>
+          <p id="summary-avg-val" class="summary-value">--/-- • -- bpm</p>
+        </div>
+        <span id="summary-avg-badge" class="badge">No logs</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <h2 class="card-title">📊 Trend Analysis</h2>
+        </div>
+        <div class="range-control">
+          <label for="chart-range">View Range:</label>
+          <select id="chart-range" class="compact" onchange="scheduleRefreshViews({ charts: true })">
+            <option value="7" selected>Last 7 Days</option>
+            <option value="14">Last 14 Days</option>
+            <option value="30">Last 30 Days</option>
+            <option value="all">All Time</option>
+          </select>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="charts-grid">
+          <div class="chart-box">
+            <p class="chart-caption">🩺 Systolic &amp; Diastolic BP (mmHg) <span class="chart-note">(Dashed lines = 120/80 mmHg)</span></p>
+            <div class="chart-canvas-wrap">
+              <canvas id="bpChart"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-box">
+            <p class="chart-caption">💓 Pulse (bpm) &amp; Pulse Pressure (SYS − DIA)</p>
+            <div class="chart-canvas-wrap">
+              <canvas id="pulseChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <form id="bp-form" class="card">
+        <div class="card-header">
+          <h2 id="bp-form-title" class="card-title">🩺 Blood Pressure &amp; Pulse Reading</h2>
+          <div class="inline-fields">
+            <div class="field">
+              <label for="bp-date">Date</label>
+              <input type="date" id="bp-date" class="compact" onclick="this.showPicker && this.showPicker()" onchange="updateSummaryCards(); renderHistoryList();" />
+            </div>
+            <div class="field">
+              <label for="bp-time">Time</label>
+              <input type="time" id="bp-time" class="compact" />
+            </div>
+          </div>
+        </div>
+        <div class="card-body stack">
+          <p id="bp-form-subtitle" class="card-subtitle">Multiple entries per day allowed.</p>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="systolic">Systolic (mmHg)</label>
+              <input type="number" id="systolic" min="50" max="280" step="1" required placeholder="e.g., 120" oninput="sanitizeNonNegativeInput(this)" />
+            </div>
+
+            <div class="field">
+              <label for="diastolic">Diastolic (mmHg)</label>
+              <input type="number" id="diastolic" min="30" max="180" step="1" required placeholder="e.g., 80" oninput="sanitizeNonNegativeInput(this)" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="pulse">💓 Pulse (bpm)</label>
+            <input type="number" id="pulse" min="25" max="240" step="1" required placeholder="e.g., 68" oninput="sanitizeNonNegativeInput(this)" />
+          </div>
+
+          <div class="field">
+            <label for="bp-remark">📝 Note (Optional)</label>
+            <input type="text" id="bp-remark" placeholder="e.g., Morning check, evening check" />
+          </div>
+
+          <div class="stack" style="gap: 8px; padding-top: 4px;">
+            <button id="bp-submit-btn" type="submit" class="primary full">Save Reading</button>
+            <button id="bp-cancel-edit-btn" type="button" class="full hidden" onclick="cancelEditReading()">Cancel Editing</button>
+          </div>
+        </div>
+      </form>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">🕒 History &amp; Data</h2>
+          <button type="button" id="openDataModalBtn" class="sm primary" onclick="openDataModal()">📂 Data Management</button>
+        </div>
+        <div class="card-body stack">
+          <div id="filter-panel" class="panel-box">
+            <div class="field">
+              <label for="search-query">Search Notes / Values / Dates</label>
+              <input type="text" id="search-query" class="compact" placeholder="e.g., morning, 120/80, 120 / 80, 03-15, 72..." />
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="filter-bp-status">BP Status</label>
+                <select id="filter-bp-status" class="compact">
+                  <option value="">All BP</option>
+                  <option value="normal">Normal (&lt;120/80)</option>
+                  <option value="elevated">Elevated (120–129/&lt;80)</option>
+                  <option value="high">High (≥130 or ≥80)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="filter-pulse-status">Pulse Status</label>
+                <select id="filter-pulse-status" class="compact">
+                  <option value="">All Pulse</option>
+                  <option value="low">Low (&lt;60 bpm)</option>
+                  <option value="normal">Normal (60–100 bpm)</option>
+                  <option value="high">High (&gt;100 bpm)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="filter-date-from">From Date</label>
+                <input type="date" id="filter-date-from" class="compact" onclick="this.showPicker && this.showPicker()" />
+              </div>
+
+              <div class="field">
+                <label for="filter-date-to">To Date</label>
+                <input type="date" id="filter-date-to" class="compact" onclick="this.showPicker && this.showPicker()" />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="filter-min-sys">Min Systolic (mmHg)</label>
+                <input type="number" id="filter-min-sys" class="compact" min="0" placeholder="e.g., 120" />
+              </div>
+
+              <div class="field">
+                <label for="filter-max-sys">Max Systolic (mmHg)</label>
+                <input type="number" id="filter-max-sys" class="compact" min="0" placeholder="e.g., 140" />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="filter-min-dia">Min Diastolic (mmHg)</label>
+                <input type="number" id="filter-min-dia" class="compact" min="0" placeholder="e.g., 70" />
+              </div>
+
+              <div class="field">
+                <label for="filter-max-dia">Max Diastolic (mmHg)</label>
+                <input type="number" id="filter-max-dia" class="compact" min="0" placeholder="e.g., 90" />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="filter-min-pulse">Min Pulse (bpm)</label>
+                <input type="number" id="filter-min-pulse" class="compact" min="0" placeholder="e.g., 60" />
+              </div>
+
+              <div class="field">
+                <label for="filter-max-pulse">Max Pulse (bpm)</label>
+                <input type="number" id="filter-max-pulse" class="compact" min="0" placeholder="e.g., 100" />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="filter-min-pp">Min Pulse Press. (mmHg)</label>
+                <input type="number" id="filter-min-pp" class="compact" min="0" placeholder="e.g., 30" />
+              </div>
+
+              <div class="field">
+                <label for="filter-max-pp">Max Pulse Press. (mmHg)</label>
+                <input type="number" id="filter-max-pp" class="compact" min="0" placeholder="e.g., 60" />
+              </div>
+            </div>
+
+            <div class="filter-actions">
+              <span id="filter-match-count" class="filter-summary"></span>
+              <button type="button" class="sm" onclick="clearHistoryFilter()">Clear All Filters</button>
+            </div>
+          </div>
+
+          <div id="log-container" class="log-list"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="data-modal" role="dialog" aria-modal="true" aria-labelledby="data-modal-title" onclick="handleBackdropClick(event, 'data-modal')" class="modal-backdrop hidden">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="data-modal-title" class="modal-title">📂 Data Management</h3>
+        <button type="button" class="sm" onclick="closeDataModal()" aria-label="Close modal">✕</button>
+      </div>
+
+      <div class="data-grid">
+        <div class="field">
+          <label>📥 Import JSON</label>
+          <label id="drop-zone" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)" class="dropzone">
+            <span style="font-size: 1.25rem;">📄</span>
+            <span style="font-size: 0.78rem; font-weight: 600;">Drag JSON here or click to browse</span>
+            <input type="file" id="import-file" accept=".json,application/json" onchange="importData(event)" class="hidden" />
+          </label>
+        </div>
+
+        <div class="field">
+          <label>📤 Export JSON</label>
+          <div class="export-box">
+            <span style="font-size: 1.25rem;">💾</span>
+            <span style="font-size: 0.74rem; color: var(--text-muted);">Save backup copy of all your records</span>
+            <button type="button" class="primary sm full" onclick="exportJSON()">Export JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="sm" onclick="closeDataModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" onclick="handleBackdropClick(event, 'confirm-modal')" class="modal-backdrop hidden">
+    <div class="modal-dialog sm">
+      <div class="modal-header">
+        <h3 id="confirm-title" class="modal-title">Confirm Action</h3>
+      </div>
+      <p id="confirm-message" class="modal-body-text"></p>
+      <div class="modal-footer">
+        <button type="button" class="sm" onclick="closeConfirmModal(false)">Cancel</button>
+        <button id="confirm-ok-btn" type="button" class="sm danger" onclick="closeConfirmModal(true)">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script>
+    const TRACKER_DB_KEY = 'bp_tracker_db';
+    const TRACKER_THEME_KEY = 'bp_tracker_theme';
+    const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+    const FILTER_BOUNDS_CONFIG = [
+      { key: 'sys', minId: 'filter-min-sys', maxId: 'filter-max-sys', label: 'Systolic' },
+      { key: 'dia', minId: 'filter-min-dia', maxId: 'filter-max-dia', label: 'Diastolic' },
+      { key: 'pulse', minId: 'filter-min-pulse', maxId: 'filter-max-pulse', label: 'Pulse' },
+      { key: 'pp', minId: 'filter-min-pp', maxId: 'filter-max-pp', label: 'Pulse Pressure' }
+    ];
+
+    let bpChartInstance = null;
+    let pulseChartInstance = null;
+    let trackerDbCache = null;
+    let derivedIndexCache = null;
+    let readingSeqCounter = 0;
+    let editingReadingId = null;
+    let pendingConfirmResolver = null;
+    let lastModalTrigger = null;
+    let historyFilterTimer = null;
+    let rafRenderHandle = null;
+
+    const collapsedStates = Object.create(null);
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeRegex(str) {
+      return String(str ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function sanitizeNonNegativeInput(inputEl) {
+      if (!inputEl || inputEl.value === '') return;
+      const num = parseFloat(inputEl.value);
+      if (!isNaN(num) && num < 0) {
+        inputEl.value = 0;
+      }
+    }
+
+    const toastContainer = document.getElementById('toast-container');
+    function showToast(message, type = 'info', duration = 3000) {
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = message;
+      toastContainer.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, duration);
+    }
+
+    function getFocusableElements(container) {
+      if (!container) return [];
+      return Array.from(
+        container.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')
+      ).filter(el => el.offsetParent !== null);
+    }
+
+    function trapModalFocus(e, modalEl) {
+      if (e.key !== 'Tab' || !modalEl || modalEl.classList.contains('hidden')) return;
+      const focusables = getFocusableElements(modalEl);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+
+    function restoreModalFocus() {
+      const trigger = lastModalTrigger;
+      lastModalTrigger = null;
+      if (trigger && typeof trigger.focus === 'function' && document.contains(trigger)) {
+        trigger.focus();
+      }
+    }
+
+    function requestConfirmation({ title, message, confirmLabel = 'Confirm', danger = true, trigger = null }) {
+      return new Promise((resolve) => {
+        lastModalTrigger = trigger || document.activeElement;
+        pendingConfirmResolver = resolve;
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        const okBtn = document.getElementById('confirm-ok-btn');
+        okBtn.textContent = confirmLabel;
+        okBtn.className = danger ? 'sm danger' : 'sm primary';
+        document.getElementById('confirm-modal').classList.remove('hidden');
+        okBtn.focus();
+      });
+    }
+
+    function closeConfirmModal(confirmed) {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      restoreModalFocus();
+      if (pendingConfirmResolver) {
+        const resolve = pendingConfirmResolver;
+        pendingConfirmResolver = null;
+        resolve(Boolean(confirmed));
+      }
+    }
+
+    function openDataModal() {
+      lastModalTrigger = document.getElementById('openDataModalBtn') || document.activeElement;
+      const modal = document.getElementById('data-modal');
+      modal.classList.remove('hidden');
+      const focusables = getFocusableElements(modal);
+      if (focusables.length) focusables[0].focus();
+    }
+
+    function closeDataModal() {
+      document.getElementById('data-modal').classList.add('hidden');
+      document.getElementById('drop-zone')?.classList.remove('dragover');
+      restoreModalFocus();
+    }
+
+    function handleBackdropClick(event, modalId) {
+      if (event.target.id === modalId) {
+        if (modalId === 'confirm-modal') closeConfirmModal(false);
+        else if (modalId === 'data-modal') closeDataModal();
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const confirmModal = document.getElementById('confirm-modal');
+      const dataModal = document.getElementById('data-modal');
+      if (e.key === 'Escape') {
+        if (!confirmModal.classList.contains('hidden')) {
+          closeConfirmModal(false);
+        } else if (!dataModal.classList.contains('hidden')) {
+          closeDataModal();
+        }
+        return;
+      }
+      if (!confirmModal.classList.contains('hidden')) {
+        trapModalFocus(e, confirmModal);
+      } else if (!dataModal.classList.contains('hidden')) {
+        trapModalFocus(e, dataModal);
+      }
+    });
+
+    function getCssVar(name, fallback = '') {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+    }
+
+    function applyTheme(theme) {
+      const next = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      try {
+        localStorage.setItem(TRACKER_THEME_KEY, String(next === 'dark'));
+      } catch (_) {}
+    }
+
+    function initDarkMode() {
+      let isDark = false;
+      try {
+        isDark = localStorage.getItem(TRACKER_THEME_KEY) === 'true';
+      } catch (_) {
+        isDark = false;
+      }
+      applyTheme(isDark ? 'dark' : 'light');
+    }
+
+    function toggleDarkMode() {
+      const current = document.documentElement.getAttribute('data-theme');
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+      updateChartsTheme();
+    }
+
+    function getLocalDateString(d = new Date()) {
+      const offset = d.getTimezoneOffset();
+      const adjustedDate = new Date(d.getTime() - (offset * 60 * 1000));
+      return adjustedDate.toISOString().split('T')[0];
+    }
+
+    function getOffsetDateString(baseDateStr, deltaDays) {
+      const anchor = new Date(`${baseDateStr}T00:00:00`);
+      anchor.setDate(anchor.getDate() + deltaDays);
+      return getLocalDateString(anchor);
+    }
+
+    function getCurrentTimeString() {
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      return `${hours}:${minutes}`;
+    }
+
+    const bpDateInput = document.getElementById('bp-date');
+    if (!bpDateInput.value) {
+      bpDateInput.value = getLocalDateString();
+    }
+    document.getElementById('bp-time').value = getCurrentTimeString();
+
+    function compareReadings(a, b) {
+      const timeCmp = String(a?.time || '').localeCompare(String(b?.time || ''));
+      if (timeCmp !== 0) return timeCmp;
+      return (Number(a?._seq) || 0) - (Number(b?._seq) || 0);
+    }
+
+    function sanitizeReading(raw, fallbackSeq) {
+      if (!raw || typeof raw !== 'object') return null;
+      const sys = Number(raw.systolic);
+      const dia = Number(raw.diastolic);
+      const pul = Number(raw.pulse);
+      if (!Number.isFinite(sys) || !Number.isFinite(dia) || !Number.isFinite(pul)) return null;
+      if (sys < 20 || sys > 350 || dia < 15 || dia > 250 || pul < 15 || pul > 300) return null;
+      const seq = Number.isFinite(Number(raw._seq)) ? Number(raw._seq) : fallbackSeq;
+      const id = typeof raw.id === 'string' && raw.id ? raw.id : `r_${seq}_${Math.random().toString(36).slice(2, 7)}`;
+      const time = typeof raw.time === 'string' && raw.time.trim() ? raw.time.trim() : '00:00';
+      const remark = typeof raw.remark === 'string' ? raw.remark : '';
+      return {
+        id,
+        time,
+        systolic: Math.round(sys),
+        diastolic: Math.round(dia),
+        pulse: Math.round(pul),
+        remark,
+        _seq: seq
+      };
+    }
+
+    function normalizeTrackerDatabase(rawDb) {
+      const clean = {};
+      let maxSeq = 0;
+      if (!rawDb || typeof rawDb !== 'object' || Array.isArray(rawDb)) {
+        return { db: clean, maxSeq };
+      }
+
+      Object.keys(rawDb).forEach((dateKey) => {
+        if (!DATE_KEY_RE.test(dateKey)) return;
+        const dayObj = rawDb[dateKey];
+        const rawList = Array.isArray(dayObj?.readings) ? dayObj.readings : [];
+        const validReadings = [];
+        rawList.forEach((item, idx) => {
+          const fallbackSeq = ++readingSeqCounter + idx;
+          const s = sanitizeReading(item, fallbackSeq);
+          if (s) {
+            if (s._seq > maxSeq) maxSeq = s._seq;
+            validReadings.push(s);
+          }
+        });
+        if (validReadings.length > 0) {
+          validReadings.sort(compareReadings);
+          clean[dateKey] = { readings: validReadings };
+        }
+      });
+
+      return { db: clean, maxSeq };
+    }
+
+    function syncSequenceCounter(db) {
+      let maxSeq = readingSeqCounter;
+      Object.values(db || {}).forEach((day) => {
+        (day?.readings || []).forEach((r) => {
+          const n = Number(r?._seq);
+          if (Number.isFinite(n) && n > maxSeq) {
+            maxSeq = n;
+          }
+        });
+      });
+      readingSeqCounter = maxSeq;
+    }
+
+    function invalidateDerivedIndex() {
+      derivedIndexCache = null;
+    }
+
+    function getDerivedIndex(db = getTrackerDatabase()) {
+      if (derivedIndexCache && derivedIndexCache.db === db) {
+        return derivedIndexCache;
+      }
+      const ascDates = Object.keys(db)
+        .filter(d => Array.isArray(db[d]?.readings) && db[d].readings.length > 0)
+        .sort();
+      const descDates = [...ascDates].reverse();
+      const daySummaries = Object.create(null);
+      let latestItem = null;
+
+      for (let i = 0; i < ascDates.length; i++) {
+        const d = ascDates[i];
+        const list = db[d].readings;
+        daySummaries[d] = summarizeReadings(list);
+        if (list.length > 0) {
+          latestItem = { date: d, reading: list[list.length - 1] };
+        }
+      }
+
+      derivedIndexCache = { db, ascDates, descDates, daySummaries, latestItem };
+      return derivedIndexCache;
+    }
+
+    function getTrackerDatabase() {
+      if (trackerDbCache !== null) return trackerDbCache;
+      try {
+        const parsed = JSON.parse(localStorage.getItem(TRACKER_DB_KEY) || '{}');
+        const { db } = normalizeTrackerDatabase(parsed);
+        syncSequenceCounter(db);
+        trackerDbCache = db;
+        invalidateDerivedIndex();
+      } catch (_) {
+        showToast('Unable to read saved data from browser storage.', 'error');
+        trackerDbCache = {};
+        invalidateDerivedIndex();
+      }
+      return trackerDbCache;
+    }
+
+    function saveTrackerDatabase(db) {
+      trackerDbCache = db;
+      invalidateDerivedIndex();
+      try {
+        localStorage.setItem(TRACKER_DB_KEY, JSON.stringify(db));
+        return true;
+      } catch (_) {
+        showToast('Could not save data (storage full or restricted).', 'error');
+        return false;
+      }
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === TRACKER_DB_KEY) {
+        trackerDbCache = null;
+        invalidateDerivedIndex();
+        scheduleRefreshViews({ charts: true });
+      }
+    });
+
+    function cleanupEmptyDay(db, dateStr) {
+      if (!db[dateStr]?.readings?.length) {
+        delete db[dateStr];
+      }
+    }
+
+    function upsertReadingEntry(db, dateStr, entry) {
+      if (!db[dateStr] || !Array.isArray(db[dateStr].readings)) {
+        db[dateStr] = { readings: [] };
+      }
+      const seq = Number.isFinite(Number(entry._seq)) ? Number(entry._seq) : ++readingSeqCounter;
+      if (seq > readingSeqCounter) readingSeqCounter = seq;
+      const normalized = {
+        ...entry,
+        id: entry.id || `r_${seq}_${Math.random().toString(36).slice(2, 7)}`,
+        _seq: seq
+      };
+      db[dateStr].readings.push(normalized);
+      db[dateStr].readings.sort(compareReadings);
+    }
+
+    function findReadingById(db, id, preferredDate = null) {
+      if (!id) return null;
+      if (preferredDate && Array.isArray(db[preferredDate]?.readings)) {
+        const idx = db[preferredDate].readings.findIndex(r => r.id === id);
+        if (idx !== -1) return { date: preferredDate, index: idx, entry: db[preferredDate].readings[idx] };
+      }
+      for (const date of Object.keys(db)) {
+        const list = db[date]?.readings || [];
+        const idx = list.findIndex(r => r.id === id);
+        if (idx !== -1) return { date, index: idx, entry: list[idx] };
+      }
+      return null;
+    }
+
+    function summarizeReadings(readings) {
+      const list = Array.isArray(readings) ? readings : [];
+      const count = list.length;
+      if (count === 0) {
+        return { count: 0, avgSys: null, avgDia: null, avgPul: null, avgPulsePressure: null, anyHighBp: false };
+      }
+      let sumSys = 0;
+      let sumDia = 0;
+      let sumPul = 0;
+      let sumPp = 0;
+      let anyHighBp = false;
+      for (let i = 0; i < count; i++) {
+        const r = list[i];
+        const sys = Number(r.systolic) || 0;
+        const dia = Number(r.diastolic) || 0;
+        const pul = Number(r.pulse) || 0;
+        if (sys >= 130 || dia >= 80) anyHighBp = true;
+        sumSys += sys;
+        sumDia += dia;
+        sumPul += pul;
+        sumPp += (sys - dia);
+      }
+      return {
+        count,
+        avgSys: Math.round(sumSys / count),
+        avgDia: Math.round(sumDia / count),
+        avgPul: Math.round(sumPul / count),
+        avgPulsePressure: Number((sumPp / count).toFixed(1)),
+        anyHighBp
+      };
+    }
+
+    function getBpStatusCategory(sys, dia) {
+      if (sys >= 130 || dia >= 80) return 'high';
+      if (sys >= 120 && sys <= 129 && dia < 80) return 'elevated';
+      return 'normal';
+    }
+
+    function getPulseStatusCategory(pul) {
+      if (pul < 60) return 'low';
+      if (pul > 100) return 'high';
+      return 'normal';
+    }
+
+    function refreshAllViews(db = getTrackerDatabase(), chartOpts = {}) {
+      updateSummaryCards(db);
+      renderHistoryList(db);
+      renderCharts(db, chartOpts);
+    }
+
+    function scheduleRefreshViews(chartOpts = {}) {
+      if (rafRenderHandle !== null) return;
+      rafRenderHandle = requestAnimationFrame(() => {
+        rafRenderHandle = null;
+        refreshAllViews(getTrackerDatabase(), chartOpts);
+      });
+    }
+
+    function updateSummaryCards(db = getTrackerDatabase()) {
+      const { ascDates, latestItem } = getDerivedIndex(db);
+      const displayDate = latestItem ? latestItem.date.slice(5) : '--';
+
+      document.getElementById('summary-date-bp').textContent = displayDate;
+      document.getElementById('summary-date-pulse').textContent = displayDate;
+
+      const bpValEl = document.getElementById('summary-bp-val');
+      const bpBadgeEl = document.getElementById('summary-bp-badge');
+      const pulseValEl = document.getElementById('summary-pulse-val');
+      const pulseBadgeEl = document.getElementById('summary-pulse-badge');
+
+      if (latestItem) {
+        const sys = Number(latestItem.reading.systolic);
+        const dia = Number(latestItem.reading.diastolic);
+        const pul = Number(latestItem.reading.pulse);
+
+        bpValEl.textContent = `${sys}/${dia} mmHg`;
+        pulseValEl.textContent = `${pul} bpm`;
+
+        const pulseCat = getPulseStatusCategory(pul);
+        if (pulseCat === 'low') {
+          pulseBadgeEl.textContent = 'Low';
+          pulseBadgeEl.className = 'badge warning';
+        } else if (pulseCat === 'high') {
+          pulseBadgeEl.textContent = 'High';
+          pulseBadgeEl.className = 'badge warning';
+        } else {
+          pulseBadgeEl.textContent = 'Normal';
+          pulseBadgeEl.className = 'badge success';
+        }
+
+        const bpCat = getBpStatusCategory(sys, dia);
+        if (bpCat === 'high') {
+          bpBadgeEl.textContent = 'High';
+          bpBadgeEl.className = 'badge danger';
+        } else if (bpCat === 'elevated') {
+          bpBadgeEl.textContent = 'Elevated';
+          bpBadgeEl.className = 'badge warning';
+        } else {
+          bpBadgeEl.textContent = 'Normal';
+          bpBadgeEl.className = 'badge success';
+        }
+      } else {
+        bpValEl.textContent = '--/-- mmHg';
+        bpBadgeEl.textContent = 'No logs';
+        bpBadgeEl.className = 'badge';
+        pulseValEl.textContent = '-- bpm';
+        pulseBadgeEl.textContent = 'No logs';
+        pulseBadgeEl.className = 'badge';
+      }
+
+      const todayStr = getLocalDateString();
+      const cutoffStr = getOffsetDateString(todayStr, -6);
+
+      const recentDates = ascDates.filter(d => d >= cutoffStr && d <= todayStr);
+      const recentReadings = [];
+      for (let i = 0; i < recentDates.length; i++) {
+        recentReadings.push(...db[recentDates[i]].readings);
+      }
+
+      const summary = summarizeReadings(recentReadings);
+      const avgValEl = document.getElementById('summary-avg-val');
+      const avgBadgeEl = document.getElementById('summary-avg-badge');
+
+      if (summary.count > 0 && recentDates.length > 0) {
+        const dayCount = recentDates.length;
+        avgValEl.textContent = `${summary.avgSys}/${summary.avgDia} • ${summary.avgPul} bpm`;
+        avgBadgeEl.textContent = `${dayCount} ${dayCount === 1 ? 'day' : 'days'}`;
+        avgBadgeEl.className = 'badge accent';
+      } else {
+        avgValEl.textContent = '--/-- • -- bpm';
+        avgBadgeEl.textContent = 'No logs';
+        avgBadgeEl.className = 'badge';
+      }
+    }
+
+    function startEditReading(dateStr, readingId) {
+      const db = getTrackerDatabase();
+      const found = findReadingById(db, readingId, dateStr);
+      if (!found) return;
+
+      const { date, index, entry } = found;
+      editingReadingId = entry.id;
+      document.getElementById('bp-date').value = date;
+      document.getElementById('bp-time').value = entry.time || getCurrentTimeString();
+      document.getElementById('systolic').value = entry.systolic ?? '';
+      document.getElementById('diastolic').value = entry.diastolic ?? '';
+      document.getElementById('pulse').value = entry.pulse ?? '';
+      document.getElementById('bp-remark').value = entry.remark || '';
+
+      document.getElementById('bp-form-title').textContent = `✏️ Edit Reading (#${index + 1})`;
+      document.getElementById('bp-form-subtitle').textContent = `Updating record from ${date}`;
+      document.getElementById('bp-submit-btn').textContent = 'Update Reading';
+      document.getElementById('bp-cancel-edit-btn').classList.remove('hidden');
+
+      collapsedStates[date] = false;
+      renderHistoryList(db);
+      document.getElementById('bp-form').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function cancelEditReading() {
+      editingReadingId = null;
+      document.getElementById('bp-form-title').textContent = '🩺 Blood Pressure & Pulse Reading';
+      document.getElementById('bp-form-subtitle').textContent = 'Multiple entries per day allowed.';
+      document.getElementById('bp-submit-btn').textContent = 'Save Reading';
+      document.getElementById('bp-cancel-edit-btn').classList.add('hidden');
+      document.getElementById('bp-time').value = getCurrentTimeString();
+      document.getElementById('systolic').value = '';
+      document.getElementById('diastolic').value = '';
+      document.getElementById('pulse').value = '';
+      document.getElementById('bp-remark').value = '';
+      renderHistoryList();
+    }
+
+    async function deleteReadingEntry(dateStr, readingId) {
+      const db = getTrackerDatabase();
+      const found = findReadingById(db, readingId, dateStr);
+      if (!found) return;
+
+      const { date, index, entry } = found;
+      const confirmed = await requestConfirmation({
+        title: 'Delete Reading',
+        message: `Delete reading #${index + 1} (${entry.time}) on ${date}?`,
+        confirmLabel: 'Delete',
+        danger: true
+      });
+      if (!confirmed) return;
+
+      db[date].readings.splice(index, 1);
+
+      if (editingReadingId === entry.id) {
+        editingReadingId = null;
+        cancelEditReading();
+      }
+
+      cleanupEmptyDay(db, date);
+
+      if (saveTrackerDatabase(db)) {
+        refreshAllViews(db);
+        showToast('Reading deleted', 'info');
+      }
+    }
+
+    document.getElementById('bp-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const db = getTrackerDatabase();
+      const bpDate = document.getElementById('bp-date').value;
+      if (!bpDate) {
+        showToast('Please select a date for the reading.', 'warning');
+        return;
+      }
+
+      const sys = parseInt(document.getElementById('systolic').value, 10);
+      const dia = parseInt(document.getElementById('diastolic').value, 10);
+      const pul = parseInt(document.getElementById('pulse').value, 10);
+
+      if (isNaN(sys) || isNaN(dia) || isNaN(pul)) {
+        showToast('Please enter valid systolic, diastolic, and pulse values.', 'warning');
+        return;
+      }
+
+      if (dia >= sys) {
+        showToast('Diastolic should be lower than systolic.', 'warning');
+        return;
+      }
+
+      const customTime = document.getElementById('bp-time').value || getCurrentTimeString();
+      const remarkVal = document.getElementById('bp-remark').value || '';
+
+      if (editingReadingId) {
+        const found = findReadingById(db, editingReadingId);
+        if (found) {
+          const updatedEntry = {
+            ...found.entry,
+            time: customTime,
+            systolic: sys,
+            diastolic: dia,
+            pulse: pul,
+            remark: remarkVal,
+            _seq: ++readingSeqCounter
+          };
+          if (found.date === bpDate) {
+            db[found.date].readings[found.index] = updatedEntry;
+            db[found.date].readings.sort(compareReadings);
+          } else {
+            db[found.date].readings.splice(found.index, 1);
+            cleanupEmptyDay(db, found.date);
+            upsertReadingEntry(db, bpDate, updatedEntry);
+          }
+        }
+        if (saveTrackerDatabase(db)) {
+          editingReadingId = null;
+          cancelEditReading();
+          refreshAllViews(db);
+          showToast(`Updated reading for ${bpDate} at ${customTime}`, 'success');
+        }
+        return;
+      }
+
+      const readingEntry = {
+        id: `r_${++readingSeqCounter}_${Math.random().toString(36).slice(2, 7)}`,
+        time: customTime,
+        systolic: sys,
+        diastolic: dia,
+        pulse: pul,
+        remark: remarkVal,
+        _seq: readingSeqCounter
+      };
+
+      upsertReadingEntry(db, bpDate, readingEntry);
+
+      if (saveTrackerDatabase(db)) {
+        document.getElementById('systolic').value = '';
+        document.getElementById('diastolic').value = '';
+        document.getElementById('pulse').value = '';
+        document.getElementById('bp-remark').value = '';
+        document.getElementById('bp-time').value = getCurrentTimeString();
+        refreshAllViews(db);
+        showToast(`Logged reading for ${bpDate} at ${customTime}`, 'success');
+      }
+    });
+
+    function clearHistoryFilter() {
+      clearTimeout(historyFilterTimer);
+      document.getElementById('search-query').value = '';
+      document.getElementById('filter-bp-status').value = '';
+      document.getElementById('filter-pulse-status').value = '';
+      document.getElementById('filter-date-from').value = '';
+      document.getElementById('filter-date-to').value = '';
+      for (const cfg of FILTER_BOUNDS_CONFIG) {
+        const minEl = document.getElementById(cfg.minId);
+        const maxEl = document.getElementById(cfg.maxId);
+        minEl.value = '';
+        maxEl.value = '';
+        minEl.classList.remove('filter-invalid');
+        maxEl.classList.remove('filter-invalid');
+      }
+      renderHistoryList();
+    }
+
+    function scheduleHistoryRender(delay = 80) {
+      clearTimeout(historyFilterTimer);
+      historyFilterTimer = setTimeout(() => renderHistoryList(), delay);
+    }
+
+    function normalizeSearchToken(str) {
+      return String(str || '').trim().toLowerCase().replace(/\s*\/\s*/g, '/');
+    }
+
+    function getDateSearchVariants(dateStr) {
+      const [yyyy, mm, dd] = dateStr.split('-');
+      return [
+        dateStr,
+        `${mm}-${dd}`,
+        `${mm}/${dd}`,
+        `${mm}-${dd}-${yyyy}`,
+        `${mm}/${dd}/${yyyy}`
+      ];
+    }
+
+    function dateMatchesSearch(dateStr, normalizedQuery) {
+      if (!normalizedQuery) return true;
+      return getDateSearchVariants(dateStr).some(v => v.includes(normalizedQuery));
+    }
+
+    function readingMatchesSearch(r, normalizedQuery, dateStr = '') {
+      if (!normalizedQuery) return true;
+      const remark = (r.remark || '').toLowerCase();
+      const bpText = `${r.systolic}/${r.diastolic}`;
+      const sysText = `${r.systolic} mmhg`;
+      const pulseText = `${r.pulse} bpm`;
+      const timeText = (r.time || '').toLowerCase();
+
+      return (
+        remark.includes(normalizedQuery) ||
+        bpText.includes(normalizedQuery) ||
+        sysText.includes(normalizedQuery) ||
+        pulseText.includes(normalizedQuery) ||
+        timeText.includes(normalizedQuery) ||
+        (dateStr && dateMatchesSearch(dateStr, normalizedQuery))
+      );
+    }
+
+    function highlightSearchMatch(text, rawQuery) {
+      const source = String(text ?? '');
+      const raw = String(rawQuery || '').trim();
+      if (!raw) return escapeHtml(source);
+
+      const normalized = normalizeSearchToken(raw);
+      const terms = normalized && normalized !== raw.toLowerCase()
+        ? [raw, normalized].sort((a, b) => b.length - a.length)
+        : [raw];
+
+      const pattern = new RegExp(`(${terms.map(escapeRegex).join('|')})`, 'gi');
+      let out = '';
+      let lastIdx = 0;
+      let match;
+
+      while ((match = pattern.exec(source)) !== null) {
+        if (match[0].length === 0) break;
+        out += escapeHtml(source.slice(lastIdx, match.index));
+        out += `<mark class="search-hl">${escapeHtml(match[0])}</mark>`;
+        lastIdx = match.index + match[0].length;
+      }
+      out += escapeHtml(source.slice(lastIdx));
+      return out;
+    }
+
+    function readFilterState() {
+      const rawSearchQuery = document.getElementById('search-query').value || '';
+      const searchQuery = normalizeSearchToken(rawSearchQuery);
+      const bpStatus = document.getElementById('filter-bp-status').value;
+      const pulseStatus = document.getElementById('filter-pulse-status').value;
+      const dateFrom = document.getElementById('filter-date-from').value;
+      const dateTo = document.getElementById('filter-date-to').value;
+
+      const bounds = {};
+      let hasInvalidRange = false;
+      let hasAnyBound = false;
+
+      for (const cfg of FILTER_BOUNDS_CONFIG) {
+        const minEl = document.getElementById(cfg.minId);
+        const maxEl = document.getElementById(cfg.maxId);
+        const minVal = minEl.value === '' ? null : parseFloat(minEl.value);
+        const maxVal = maxEl.value === '' ? null : parseFloat(maxEl.value);
+        const validMin = Number.isFinite(minVal) ? minVal : null;
+        const validMax = Number.isFinite(maxVal) ? maxVal : null;
+        const inverted = validMin !== null && validMax !== null && validMin > validMax;
+
+        minEl.classList.toggle('filter-invalid', inverted);
+        maxEl.classList.toggle('filter-invalid', inverted);
+        if (inverted) hasInvalidRange = true;
+        if (validMin !== null || validMax !== null) hasAnyBound = true;
+
+        bounds[cfg.key] = { min: validMin, max: validMax };
+      }
+
+      const readingFiltersActive = Boolean(bpStatus || pulseStatus || hasAnyBound);
+      const anyFilterActive = Boolean(searchQuery || dateFrom || dateTo || readingFiltersActive);
+
+      return {
+        rawSearchQuery,
+        searchQuery,
+        bpStatus,
+        pulseStatus,
+        dateFrom,
+        dateTo,
+        bounds,
+        hasInvalidRange,
+        readingFiltersActive,
+        anyFilterActive
+      };
+    }
+
+    function readingMatchesFilters(r, state) {
+      const sys = Number(r.systolic || 0);
+      const dia = Number(r.diastolic || 0);
+      const pul = Number(r.pulse || 0);
+      const pp = sys - dia;
+      const { bpStatus, pulseStatus, bounds } = state;
+
+      if (bpStatus && getBpStatusCategory(sys, dia) !== bpStatus) return false;
+      if (pulseStatus && getPulseStatusCategory(pul) !== pulseStatus) return false;
+
+      if (bounds.sys.min !== null && sys < bounds.sys.min) return false;
+      if (bounds.sys.max !== null && sys > bounds.sys.max) return false;
+      if (bounds.dia.min !== null && dia < bounds.dia.min) return false;
+      if (bounds.dia.max !== null && dia > bounds.dia.max) return false;
+      if (bounds.pulse.min !== null && pul < bounds.pulse.min) return false;
+      if (bounds.pulse.max !== null && pul > bounds.pulse.max) return false;
+      if (bounds.pp.min !== null && pp < bounds.pp.min) return false;
+      if (bounds.pp.max !== null && pp > bounds.pp.max) return false;
+      return true;
+    }
+
+    function buildEntriesHtml(date, pairsToDisplay, rawSearchQuery) {
+      if (pairsToDisplay.length === 0) {
+        return '<div class="empty-msg">No readings logged.</div>';
+      }
+      const safeDate = escapeHtml(date);
+      let html = '<div class="entry-list"><div class="entry-list-label">Readings:</div>';
+      for (let j = 0; j < pairsToDisplay.length; j++) {
+        const { r, origIdx } = pairsToDisplay[j];
+        const isEditingThis = editingReadingId && editingReadingId === r.id;
+        const timeHtml = highlightSearchMatch(r.time, rawSearchQuery);
+        const bpHtml = highlightSearchMatch(`${r.systolic}/${r.diastolic}`, rawSearchQuery);
+        const pulseHtml = highlightSearchMatch(`${r.pulse} bpm`, rawSearchQuery);
+        const remarkHtml = r.remark ? highlightSearchMatch(r.remark, rawSearchQuery) : '';
+        const safeId = escapeHtml(r.id);
+
+        html += `
+          <div class="entry-item ${isEditingThis ? 'editing' : ''}">
+            <div class="entry-item-main">
+              <div><strong>#${origIdx + 1}</strong> (${timeHtml}) — <strong>${bpHtml} mmHg</strong> | 💓 ${pulseHtml}</div>
+              ${r.remark ? `<div class="entry-remark">Note: ${remarkHtml}</div>` : ''}
+            </div>
+            <div class="entry-item-actions">
+              <button type="button" class="sm" data-action="edit" data-date="${safeDate}" data-id="${safeId}" title="Edit this reading">Edit</button>
+              <button type="button" class="sm danger-ghost" data-action="delete" data-date="${safeDate}" data-id="${safeId}" title="Delete this reading">×</button>
+            </div>
+          </div>
+        `;
+      }
+      html += '</div>';
+      return html;
+    }
+
+    function toggleCardCollapseInPlace(date, cardEl) {
+      const db = getTrackerDatabase();
+      const allReadings = db[date]?.readings || [];
+      const nextCollapsed = !(collapsedStates[date] !== undefined ? collapsedStates[date] : true);
+      collapsedStates[date] = nextCollapsed;
+
+      const hintEl = cardEl.querySelector('.history-toggle-hint');
+      if (hintEl) {
+        hintEl.textContent = `(${nextCollapsed ? '▼ Expand' : '▲ Collapse'})`;
+      }
+
+      const existingList = cardEl.querySelector('.entry-list, .empty-msg');
+      if (nextCollapsed) {
+        if (existingList) existingList.remove();
+      } else if (!existingList) {
+        const state = readFilterState();
+        const matchingPairs = [];
+        for (let idx = 0; idx < allReadings.length; idx++) {
+          const r = allReadings[idx];
+          if (readingMatchesFilters(r, state) && readingMatchesSearch(r, state.searchQuery, date)) {
+            matchingPairs.push({ r, origIdx: idx });
+          }
+        }
+        const pairsToDisplay = (state.readingFiltersActive || state.searchQuery) && matchingPairs.length > 0
+          ? matchingPairs
+          : allReadings.map((r, origIdx) => ({ r, origIdx }));
+        cardEl.insertAdjacentHTML('beforeend', buildEntriesHtml(date, pairsToDisplay, state.rawSearchQuery));
+      }
+    }
+
+    function renderHistoryList(db = getTrackerDatabase()) {
+      const container = document.getElementById('log-container');
+      const countEl = document.getElementById('filter-match-count');
+      const targetDate = bpDateInput.value;
+      const state = readFilterState();
+      const { descDates, daySummaries } = getDerivedIndex(db);
+
+      let dates = descDates;
+      if (state.dateFrom) {
+        dates = dates.filter(d => d >= state.dateFrom);
+      }
+      if (state.dateTo) {
+        dates = dates.filter(d => d <= state.dateTo);
+      }
+
+      if (countEl) {
+        countEl.classList.toggle('warning', state.hasInvalidRange);
+      }
+
+      if (dates.length === 0) {
+        container.innerHTML = '<p class="empty-msg">No records found matching criteria.</p>';
+        if (countEl) {
+          countEl.textContent = state.hasInvalidRange
+            ? 'Min filter exceeds Max filter'
+            : (state.anyFilterActive ? '0 matching logs' : '');
+        }
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      let renderedDays = 0;
+      let matchedReadingsTotal = 0;
+
+      for (let i = 0; i < dates.length; i++) {
+        const date = dates[i];
+        const allReadings = db[date]?.readings || [];
+        let matchingPairs = null;
+
+        if (state.readingFiltersActive || state.searchQuery) {
+          matchingPairs = [];
+          for (let idx = 0; idx < allReadings.length; idx++) {
+            const r = allReadings[idx];
+            if (
+              readingMatchesFilters(r, state) &&
+              readingMatchesSearch(r, state.searchQuery, date)
+            ) {
+              matchingPairs.push({ r, origIdx: idx });
+            }
+          }
+
+          const dateTextMatches = !state.searchQuery || dateMatchesSearch(date, state.searchQuery);
+          if (state.readingFiltersActive) {
+            if (matchingPairs.length === 0) continue;
+          } else if (!dateTextMatches && matchingPairs.length === 0) {
+            continue;
+          }
+        }
+
+        renderedDays++;
+
+        const useFilteredPairs = matchingPairs !== null && matchingPairs.length > 0;
+        const pairsToDisplay = useFilteredPairs
+          ? matchingPairs
+          : allReadings.map((r, origIdx) => ({ r, origIdx }));
+
+        matchedReadingsTotal += pairsToDisplay.length;
+
+        const stats = useFilteredPairs
+          ? summarizeReadings(pairsToDisplay.map(p => p.r))
+          : (daySummaries[date] || summarizeReadings(allReadings));
+        const avgSys = stats.avgSys ?? '--';
+        const avgDia = stats.avgDia ?? '--';
+        const avgPul = stats.avgPul ?? '--';
+
+        const isCollapsed = state.anyFilterActive
+          ? false
+          : (collapsedStates[date] !== undefined ? collapsedStates[date] : true);
+
+        const highlightedDate = state.searchQuery ? highlightSearchMatch(date, state.rawSearchQuery) : escapeHtml(date);
+        const safeDate = escapeHtml(date);
+        const entriesHtml = !isCollapsed ? buildEntriesHtml(date, pairsToDisplay, state.rawSearchQuery) : '';
+
+        const card = document.createElement('div');
+        card.className = `history-card ${date === targetDate ? 'selected' : ''}`;
+        card.dataset.date = date;
+        card.innerHTML = `
+          <div class="history-top">
+            <div class="history-trigger" data-action="toggle" data-date="${safeDate}">
+              <span class="history-date">${highlightedDate} ${date === targetDate ? '(Selected)' : ''}</span>
+              <span class="history-toggle-hint">(${isCollapsed ? '▼ Expand' : '▲ Collapse'})</span>
+              <div class="history-metrics">🩺 ${avgSys}/${avgDia} mmHg | 💓 ${avgPul} bpm | ${pairsToDisplay.length} ${pairsToDisplay.length === 1 ? 'log' : 'logs'}</div>
+            </div>
+            <button type="button" class="sm" data-action="select" data-date="${safeDate}">Select</button>
+          </div>
+          ${entriesHtml}
+        `;
+        fragment.appendChild(card);
+      }
+
+      container.replaceChildren(fragment);
+
+      if (countEl) {
+        if (state.hasInvalidRange) {
+          countEl.textContent = 'Min filter exceeds Max filter';
+        } else if (state.anyFilterActive) {
+          countEl.textContent = `${matchedReadingsTotal} ${matchedReadingsTotal === 1 ? 'log' : 'logs'} across ${renderedDays} ${renderedDays === 1 ? 'day' : 'days'}`;
+        } else {
+          countEl.textContent = '';
+        }
+      }
+
+      if (renderedDays === 0) {
+        container.innerHTML = '<p class="empty-msg">No logs match your search or filters.</p>';
+      }
+    }
+
+    document.getElementById('log-container').addEventListener('click', (e) => {
+      const actionEl = e.target.closest('[data-action]');
+      if (!actionEl) return;
+      const action = actionEl.dataset.action;
+      const date = actionEl.dataset.date;
+      const id = actionEl.dataset.id;
+
+      if (action === 'toggle') {
+        const cardEl = actionEl.closest('.history-card');
+        if (cardEl && date) toggleCardCollapseInPlace(date, cardEl);
+      } else if (action === 'select' && date) {
+        selectDate(date);
+      } else if (action === 'edit' && date && id) {
+        startEditReading(date, id);
+      } else if (action === 'delete' && date && id) {
+        deleteReadingEntry(date, id);
+      }
+    });
+
+    document.getElementById('filter-panel').addEventListener('input', (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLInputElement)) return;
+      if (target.type === 'number') {
+        sanitizeNonNegativeInput(target);
+      }
+      if (target.type === 'date') {
+        renderHistoryList();
+      } else {
+        scheduleHistoryRender();
+      }
+    });
+
+    document.getElementById('filter-panel').addEventListener('change', (e) => {
+      const target = e.target;
+      if (target instanceof HTMLSelectElement || (target instanceof HTMLInputElement && target.type === 'date')) {
+        renderHistoryList();
+      }
+    });
+
+    function selectDate(dateStr) {
+      const db = getTrackerDatabase();
+      if (!editingReadingId) {
+        document.getElementById('bp-date').value = dateStr;
+      }
+      updateSummaryCards(db);
+      renderHistoryList(db);
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('drop-zone').classList.add('dragover');
+    }
+
+    function handleDragLeave(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('drop-zone').classList.remove('dragover');
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('drop-zone').classList.remove('dragover');
+
+      const files = e.dataTransfer?.files;
+      if (files && files.length > 0) {
+        const file = files[0];
+        if (file.name.toLowerCase().endsWith('.json')) {
+          processImportFile(file);
+        } else {
+          showToast('Please drop a valid .json backup file.', 'warning');
+        }
+      }
+    }
+
+    function processImportFile(file) {
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            showToast('Invalid backup file format.', 'error');
+            return;
+          }
+
+          const { db: sanitizedDb, maxSeq } = normalizeTrackerDatabase(parsed);
+          const importedDatesCount = Object.keys(sanitizedDb).length;
+          if (importedDatesCount === 0) {
+            showToast('No valid blood pressure readings found in JSON.', 'warning');
+            return;
+          }
+
+          const confirmed = await requestConfirmation({
+            title: 'Import JSON Backup',
+            message: `Importing this backup (${importedDatesCount} ${importedDatesCount === 1 ? 'day' : 'days'}) will overwrite your current records. Proceed?`,
+            confirmLabel: 'Import Data',
+            danger: true
+          });
+          if (!confirmed) return;
+
+          if (maxSeq > readingSeqCounter) readingSeqCounter = maxSeq;
+          if (saveTrackerDatabase(sanitizedDb)) {
+            editingReadingId = null;
+            cancelEditReading();
+            refreshAllViews(sanitizedDb);
+            closeDataModal();
+            showToast('Data imported successfully', 'success');
+          }
+        } catch (_) {
+          showToast('Error parsing JSON file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function importData(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      processImportFile(file);
+      event.target.value = '';
+    }
+
+    const targetLinePlugin = {
+      id: 'targetLinePlugin',
+      beforeDatasetsDraw(chart, args, options) {
+        if (!options || !Array.isArray(options.lines) || !chart.chartArea) return;
+        const { ctx, chartArea: { left, right }, scales } = chart;
+
+        for (let i = 0; i < options.lines.length; i++) {
+          const item = options.lines[i];
+          const targetScale = item.scale === 'y1' ? scales.y1 : scales.y;
+          if (!targetScale || typeof targetScale.getPixelForValue !== 'function') continue;
+
+          const minBound = typeof targetScale.min === 'number' ? targetScale.min : -Infinity;
+          const maxBound = typeof targetScale.max === 'number' ? targetScale.max : Infinity;
+
+          if (item.value >= minBound && item.value <= maxBound) {
+            const yCoord = targetScale.getPixelForValue(item.value);
+            ctx.save();
+            ctx.strokeStyle = item.color;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(left, yCoord);
+            ctx.lineTo(right, yCoord);
+            ctx.stroke();
+
+            ctx.fillStyle = item.color;
+            ctx.font = '10px sans-serif';
+            ctx.fillText(item.label, left + 4, yCoord - 4);
+            ctx.restore();
+          }
+        }
+      }
+    };
+
+    if (typeof Chart !== 'undefined') {
+      Chart.register(targetLinePlugin);
+    }
+
+    function getChartPalette() {
+      return {
+        gridColor: getCssVar('--border', '#dfe4f0'),
+        defaultTextColor: getCssVar('--text-muted', '#5b647a'),
+        accentColor: getCssVar('--accent', '#4f46e5'),
+        successColor: getCssVar('--success', '#059669'),
+        dangerColor: getCssVar('--danger', '#dc2626'),
+        pulseLineColor: '#8b5cf6'
+      };
+    }
+
+    function createLineDataset(label, data, borderColor, yAxisID = 'y') {
+      return {
+        label,
+        data,
+        borderColor,
+        backgroundColor: 'transparent',
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        yAxisID,
+        tension: 0.2,
+        fill: false,
+        spanGaps: true
+      };
+    }
+
+    function buildLinearAxis({ position, suggestedMin, suggestedMax, gridColor, textColor, title, drawGrid = true }) {
+      return {
+        type: 'linear',
+        display: true,
+        position,
+        suggestedMin,
+        suggestedMax,
+        grid: drawGrid ? { color: gridColor } : { drawOnChartArea: false },
+        ticks: { color: textColor, font: { size: 10 } },
+        title: { display: true, text: title, color: textColor, font: { size: 10 } }
+      };
+    }
+
+    function buildBaseChartOptions({ palette, targetLines, extraScales = {} }) {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            grid: { color: palette.gridColor },
+            ticks: {
+              font: { size: 10 },
+              color(ctx) {
+                const chart = ctx.chart;
+                const flags = chart?.$highBpFlags;
+                if (chart?.$hasData && Array.isArray(flags) && flags[ctx.index]) {
+                  return chart.$dangerColor || palette.dangerColor;
+                }
+                return chart.$defaultTextColor || palette.defaultTextColor;
+              }
+            }
+          },
+          ...extraScales
+        },
+        plugins: {
+          legend: {
+            labels: {
+              color: palette.defaultTextColor,
+              font: { size: 11 },
+              usePointStyle: true,
+              pointStyle: 'line',
+              boxWidth: 26,
+              borderWidth: 3
+            }
+          },
+          tooltip: {
+            callbacks: {
+              afterBody(items) {
+                const chart = items[0]?.chart;
+                if (!chart?.$hasData || !items.length) return [];
+                const idx = items[0].dataIndex;
+                return [`Readings that day: ${chart.$logCountPerDate?.[idx] || 0}`];
+              }
+            }
+          },
+          targetLinePlugin: {
+            lines: targetLines
+          }
+        }
+      };
+    }
+
+    function applyThemeToChart(chart, palette, { datasetColors, targetLines, hasY1 = false }) {
+      if (!chart) return;
+      chart.$dangerColor = palette.dangerColor;
+      chart.$defaultTextColor = palette.defaultTextColor;
+      chart.data.datasets.forEach((ds, idx) => {
+        if (datasetColors[idx]) ds.borderColor = datasetColors[idx];
+      });
+      chart.options.scales.x.grid.color = palette.gridColor;
+      chart.options.scales.y.grid.color = palette.gridColor;
+      chart.options.scales.y.ticks.color = palette.defaultTextColor;
+      chart.options.scales.y.title.color = palette.defaultTextColor;
+      if (hasY1 && chart.options.scales.y1) {
+        chart.options.scales.y1.ticks.color = palette.defaultTextColor;
+        chart.options.scales.y1.title.color = palette.defaultTextColor;
+      }
+      chart.options.plugins.legend.labels.color = palette.defaultTextColor;
+      if (targetLines) {
+        chart.options.plugins.targetLinePlugin.lines = targetLines;
+      }
+      chart.update('none');
+    }
+
+    function updateChartsTheme() {
+      const palette = getChartPalette();
+      if (bpChartInstance) {
+        const bpLines = bpChartInstance.$hasData ? [
+          { value: 120, scale: 'y', color: palette.dangerColor, label: 'SYS 120 mmHg' },
+          { value: 80, scale: 'y', color: palette.accentColor, label: 'DIA 80 mmHg' }
+        ] : [];
+        applyThemeToChart(bpChartInstance, palette, {
+          datasetColors: [palette.dangerColor, palette.accentColor],
+          targetLines: bpLines
+        });
+      }
+      if (pulseChartInstance) {
+        applyThemeToChart(pulseChartInstance, palette, {
+          datasetColors: [palette.pulseLineColor, palette.successColor],
+          hasY1: true
+        });
+      }
+    }
+
+    function renderCharts(db = getTrackerDatabase(), { recreate = false } = {}) {
+      if (typeof Chart === 'undefined') {
+        showToast('Chart library failed to load. Check your connection.', 'warning');
+        return;
+      }
+
+      const rangeVal = document.getElementById('chart-range').value;
+      const { ascDates, daySummaries } = getDerivedIndex(db);
+
+      let sortedDates = ascDates;
+      if (rangeVal !== 'all' && ascDates.length > 0) {
+        const limitDays = parseInt(rangeVal, 10);
+        const latestDateStr = ascDates[ascDates.length - 1];
+        const cutoffStr = getOffsetDateString(latestDateStr, -(limitDays - 1));
+        sortedDates = ascDates.filter(d => d >= cutoffStr);
+      }
+
+      const hasData = sortedDates.length > 0;
+      const labels = hasData ? sortedDates.map(d => d.slice(5)) : ['No Data'];
+      const palette = getChartPalette();
+
+      const logCountPerDate = [];
+      const sysData = [];
+      const diaData = [];
+      const pulseData = [];
+      const pulsePressureData = [];
+      const highBpFlags = [];
+
+      if (hasData) {
+        for (let i = 0; i < sortedDates.length; i++) {
+          const d = sortedDates[i];
+          const stats = daySummaries[d] || summarizeReadings(db[d].readings);
+          logCountPerDate.push(stats.count);
+          sysData.push(stats.avgSys);
+          diaData.push(stats.avgDia);
+          pulseData.push(stats.avgPul);
+          pulsePressureData.push(stats.avgPulsePressure);
+          highBpFlags.push(stats.anyHighBp);
+        }
+      } else {
+        sysData.push(null);
+        diaData.push(null);
+        pulseData.push(null);
+        pulsePressureData.push(null);
+        highBpFlags.push(false);
+      }
+
+      const bpLines = hasData ? [
+        { value: 120, scale: 'y', color: palette.dangerColor, label: 'SYS 120 mmHg' },
+        { value: 80, scale: 'y', color: palette.accentColor, label: 'DIA 80 mmHg' }
+      ] : [];
+
+      if (recreate) {
+        if (bpChartInstance) { bpChartInstance.destroy(); bpChartInstance = null; }
+        if (pulseChartInstance) { pulseChartInstance.destroy(); pulseChartInstance = null; }
+      }
+
+      if (bpChartInstance) {
+        bpChartInstance.$highBpFlags = highBpFlags;
+        bpChartInstance.$logCountPerDate = logCountPerDate;
+        bpChartInstance.$hasData = hasData;
+        bpChartInstance.data.labels = labels;
+        bpChartInstance.data.datasets[0].data = sysData;
+        bpChartInstance.data.datasets[1].data = diaData;
+        bpChartInstance.options.plugins.targetLinePlugin.lines = bpLines;
+        bpChartInstance.update();
+      } else {
+        const ctx1 = document.getElementById('bpChart').getContext('2d');
+        bpChartInstance = new Chart(ctx1, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              createLineDataset('Systolic (mmHg)', sysData, palette.dangerColor, 'y'),
+              createLineDataset('Diastolic (mmHg)', diaData, palette.accentColor, 'y')
+            ]
+          },
+          options: buildBaseChartOptions({
+            palette,
+            targetLines: bpLines,
+            extraScales: {
+              y: buildLinearAxis({
+                position: 'left',
+                suggestedMin: 40,
+                suggestedMax: 180,
+                gridColor: palette.gridColor,
+                textColor: palette.defaultTextColor,
+                title: 'BP (mmHg)'
+              })
+            }
+          })
+        });
+        bpChartInstance.$highBpFlags = highBpFlags;
+        bpChartInstance.$logCountPerDate = logCountPerDate;
+        bpChartInstance.$hasData = hasData;
+        bpChartInstance.$dangerColor = palette.dangerColor;
+        bpChartInstance.$defaultTextColor = palette.defaultTextColor;
+      }
+
+      if (pulseChartInstance) {
+        pulseChartInstance.$highBpFlags = highBpFlags;
+        pulseChartInstance.$logCountPerDate = logCountPerDate;
+        pulseChartInstance.$hasData = hasData;
+        pulseChartInstance.data.labels = labels;
+        pulseChartInstance.data.datasets[0].data = pulseData;
+        pulseChartInstance.data.datasets[1].data = pulsePressureData;
+        pulseChartInstance.update();
+      } else {
+        const ctx2 = document.getElementById('pulseChart').getContext('2d');
+        pulseChartInstance = new Chart(ctx2, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              createLineDataset('Pulse (bpm)', pulseData, palette.pulseLineColor, 'y'),
+              createLineDataset('Pulse Pressure (mmHg)', pulsePressureData, palette.successColor, 'y1')
+            ]
+          },
+          options: buildBaseChartOptions({
+            palette,
+            targetLines: [],
+            extraScales: {
+              y: buildLinearAxis({
+                position: 'left',
+                suggestedMin: 40,
+                suggestedMax: 120,
+                gridColor: palette.gridColor,
+                textColor: palette.defaultTextColor,
+                title: 'Pulse (bpm)'
+              }),
+              y1: buildLinearAxis({
+                position: 'right',
+                suggestedMin: 20,
+                suggestedMax: 80,
+                gridColor: palette.gridColor,
+                textColor: palette.defaultTextColor,
+                title: 'Pulse Press. (mmHg)',
+                drawGrid: false
+              })
+            }
+          })
+        });
+        pulseChartInstance.$highBpFlags = highBpFlags;
+        pulseChartInstance.$logCountPerDate = logCountPerDate;
+        pulseChartInstance.$hasData = hasData;
+        pulseChartInstance.$dangerColor = palette.dangerColor;
+        pulseChartInstance.$defaultTextColor = palette.defaultTextColor;
+      }
+    }
+
+    function exportJSON() {
+      const db = getTrackerDatabase();
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bp_tracker_backup_${getLocalDateString()}.json`;
+      a.click();
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+      showToast('Backup JSON exported', 'success');
+    }
+
+    initDarkMode();
+    refreshAllViews(getTrackerDatabase());
+  </script>
+</body>
+</html>
